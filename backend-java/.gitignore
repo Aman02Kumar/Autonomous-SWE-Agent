@@ -1,0 +1,16 @@
+target/
+data/
+workspaces/
+*.log
+.env
+
+# Local credentials. Keep the .example committed, never the real file.
+src/main/resources/application-local.yml
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/

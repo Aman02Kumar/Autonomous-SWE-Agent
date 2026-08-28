@@ -1,0 +1,62 @@
+# Java / Maven
+**/target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+
+# Local H2 Database & runtime files
+**/backend-java/data/
+*.db
+*.mv.db
+*.trace.db
+*.lock.db
+
+# Agent execution workspaces
+**/backend-java/workspaces/
+**/backend/workspaces/
+workspaces/
+
+# Node / Frontend
+**/node_modules/
+**/dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.pytest_cache/
+
+# Environment variables, local configs & secrets
+.env
+.env.*
+*.env
+*.env.local
+*.env.*.local
+*local.yml
+*local.yaml
+*local.properties
+*local.json
+*.pem
+*.key
+
+# IDEs
+.idea/
+*.iml
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

@@ -1,0 +1,141 @@
+spring:
+  application:
+    name: autonomous-swe-agent
+
+  # Virtual threads: agent runs are long and mostly blocked on subprocesses and
+  # HTTP, so the request threads should not be platform threads.
+  threads:
+    virtual:
+      enabled: true
+
+  datasource:
+    url: ${DATABASE_URL:jdbc:h2:file:./data/swe_agent;AUTO_SERVER=TRUE;DB_CLOSE_DELAY=-1}
+    username: ${DATABASE_USER:sa}
+    password: ${DATABASE_PASSWORD:}
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 3s
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway is the single source of truth for the schema; Hibernate must never
+      # create or alter it. Validation is off deliberately: the large JSON columns
+      # are TEXT, which H2 reports as VARCHAR and PostgreSQL as text, so the
+      # validator raises false positives on a schema that is in fact correct.
+      ddl-auto: none
+    properties:
+      hibernate:
+        jdbc:
+          lob:
+            non_contextual_creation: true
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+
+  jackson:
+    # The React frontend and the Python backend both speak snake_case.
+    property-naming-strategy: SNAKE_CASE
+    default-property-inclusion: always
+    serialization:
+      write-dates-as-timestamps: false
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    root: INFO
+    com.sweagent: INFO
+
+swe:
+  workspace-root: ${WORKSPACE_ROOT:./workspaces}
+  sample-repo-path: ${SAMPLE_REPO_PATH:../sample-target-repo}
+  cors-origins: ${CORS_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
+
+  llm:
+    # Empty means mock mode: agents return scripted placeholders, not reasoning.
+    api-key: ${GEMINI_API_KEY:}
+    # A "latest" alias rather than a pinned version: gemini-2.5-flash was retired
+    # for new users and every call began returning 404. Pin only for reproducibility.
+    model: ${GEMINI_MODEL:gemini-flash-latest}
+    embedding-model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+    timeout-seconds: 120
+    # Retry transient 503/429 before ever falling back to a fixture, so a
+    # momentary overload cannot silently become fabricated reasoning.
+    max-attempts: ${LLM_MAX_ATTEMPTS:4}
+    retry-base-seconds: 2.0
+    retry-max-seconds: 20.0
+
+  auth:
+    # MUST be >= 32 bytes and overridden in production.
+    secret-key: ${AUTH_SECRET_KEY:change-me-in-production-with-a-long-random-secret}
+    allow-weak-secret: ${AUTH_ALLOW_WEAK_SECRET:true}
+    token-expiry-minutes: 10080
+    cookie-secure: ${AUTH_COOKIE_SECURE:false}
+    github-client-id: ${GITHUB_CLIENT_ID:}
+    github-client-secret: ${GITHUB_CLIENT_SECRET:}
+    github-redirect-uri: ${GITHUB_OAUTH_REDIRECT_URI:http://localhost:8000/api/auth/github/callback}
+
+  redis:
+    # Enable for multi-instance deployments so live updates cross processes.
+    enabled: ${ENABLE_REDIS:false}
+
+  search:
+    # Embedding similarity for file relevance, instead of keyword scoring.
+    semantic-enabled: ${SEMANTIC_SEARCH:true}
+    top-k: 8
+
+  github:
+    # Empty means pull requests are simulated, never created.
+    token: ${GITHUB_TOKEN:}
+    webhook-secret: ${GITHUB_WEBHOOK_SECRET:}
+    default-owner: ${GITHUB_DEFAULT_OWNER:unknown-owner}
+    # Let a GitHub issue start a run by itself. Off by default: a webhook has no
+    # signed-in user, so any run it starts spends this server's quota.
+    auto-run-on-issue: ${AUTO_RUN_ON_ISSUE:false}
+    # Only issues carrying this label auto-run. Blank means every issue.
+    auto-run-label: ${AUTO_RUN_LABEL:swe-agent}
+
+  git:
+    author-name: ${GIT_AUTHOR_NAME:Autonomous SWE Agent}
+    author-email: ${GIT_AUTHOR_EMAIL:swe-agent@localhost}
+    timeout-seconds: 30
+    push-timeout-seconds: 60
+
+  sandbox:
+    # "docker" for an isolated container, "local" for a bare host subprocess.
+    mode: ${SANDBOX_MODE:local}
+    python-image: ${DOCKER_PYTHON_IMAGE:python:3.11-slim}
+    node-image: ${DOCKER_NODE_IMAGE:node:20-slim}
+    timeout-seconds: 120
+    memory-limit: 2g
+    cpu-limit: 2.0
+
+  agent:
+    max-debug-attempts: ${MAX_DEBUG_ATTEMPTS:3}
+    max-review-attempts: ${MAX_REVIEW_ATTEMPTS:2}
+    # One run at a time by default: parallel runs multiply quota use, and a
+    # double-clicked button should not cost twice.
+    max-concurrent-runs: ${MAX_CONCURRENT_RUNS:1}
+    # Per caller, per hour. 0 disables the cap.
+    max-runs-per-hour: ${MAX_RUNS_PER_HOUR:10}

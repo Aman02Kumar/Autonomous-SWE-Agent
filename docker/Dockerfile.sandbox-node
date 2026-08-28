@@ -1,0 +1,16 @@
+# Isolated execution image for Node.js / Jest test suites.
+# Built by: docker build -f docker/Dockerfile.sandbox-node -t swe-sandbox-node .
+# Used when SANDBOX_MODE=docker and DOCKER_NODE_IMAGE=swe-sandbox-node.
+FROM node:20-slim
+
+WORKDIR /workspace
+
+RUN apt-get update && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Tests execute as an unprivileged user; the workspace is bind-mounted at /work.
+USER node
+
+ENV CI=true
+
+CMD ["npm", "test"]

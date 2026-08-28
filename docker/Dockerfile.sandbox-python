@@ -1,0 +1,23 @@
+# Isolated execution image for Python test suites.
+# Built by: docker build -f docker/Dockerfile.sandbox-python -t swe-sandbox-python .
+# Used when SANDBOX_MODE=docker and DOCKER_PYTHON_IMAGE=swe-sandbox-python.
+FROM python:3.11-slim
+
+WORKDIR /workspace
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git \
+        curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Preinstalled so the runner does not pay a pip install on every execution.
+RUN pip install --no-cache-dir pytest pytest-asyncio httpx
+
+# Tests execute as an unprivileged user; the workspace is bind-mounted at /work.
+RUN useradd --create-home --uid 1001 sandbox
+USER sandbox
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+CMD ["pytest", "-v"]

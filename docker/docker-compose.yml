@@ -1,0 +1,73 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: swe_postgres
+    environment:
+      POSTGRES_USER: swe_user
+      POSTGRES_PASSWORD: swe_password
+      POSTGRES_DB: swe_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U swe_user -d swe_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: swe_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ../backend-java
+      dockerfile: Dockerfile
+    container_name: swe_backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/swe_db
+      DATABASE_USER: swe_user
+      DATABASE_PASSWORD: swe_password
+      REDIS_HOST: redis
+      ENABLE_REDIS: "true"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-latest}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:-change-me-in-production-with-a-long-random-secret}
+      # The sandbox drives the host daemon through the mounted socket below.
+      SANDBOX_MODE: ${SANDBOX_MODE:-docker}
+      SERVER_PORT: "8000"
+      CORS_ORIGINS: http://localhost:3000
+    ports:
+      - "8000:8000"
+    volumes:
+      # Lets the container start sibling sandbox containers on the host daemon.
+      # This grants effective root on the host - drop it and set
+      # SANDBOX_MODE=local if that trade is not acceptable in your environment.
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: swe_frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

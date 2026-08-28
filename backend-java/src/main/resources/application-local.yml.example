@@ -1,0 +1,42 @@
+# Local developer configuration for the Java backend.
+#
+# Spring Boot does NOT read .env files. Copy this to application-local.yml
+# (same directory) and activate it with:
+#
+#     $env:SPRING_PROFILES_ACTIVE="local"; mvn spring-boot:run
+#
+# application-local.yml is gitignored, so your credentials stay out of version
+# control. Environment variables still override anything set here.
+
+server:
+  # 8000 matches the frontend's Vite proxy target; 8080 is the default.
+  port: 8000
+
+swe:
+  llm:
+    # Get a key from https://aistudio.google.com/apikey
+    # Leave empty to stay in mock mode.
+    api-key: ""
+    # Prefer a "latest" alias: pinned versions get retired and calls start
+    # failing with 404. GET /api/settings lists what your key can use.
+    model: gemini-flash-latest
+
+  github:
+    # Fine-grained or classic PAT with "repo" scope (Contents + Pull requests:
+    # read and write). https://github.com/settings/tokens
+    # Leave empty and pull requests are simulated, never created.
+    token: ""
+    # Used when a run's repo_name has no "owner/" prefix.
+    default-owner: ""
+    # Shared secret for webhook HMAC verification.
+    webhook-secret: ""
+
+  sandbox:
+    # "docker" runs tests in a network-isolated, resource-capped container.
+    # Requires Docker Desktop to be RUNNING, not merely installed.
+    # "local" runs them as a subprocess on this host with no isolation.
+    mode: local
+
+  agent:
+    max-debug-attempts: 3
+    max-review-attempts: 2
